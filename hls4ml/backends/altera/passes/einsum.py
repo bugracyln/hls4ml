@@ -2,7 +2,7 @@ import shutil
 from math import ceil
 
 from hls4ml.backends.backend import get_backend
-from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.altera_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.template import FunctionCallTemplate, LayerConfigTemplate
 from hls4ml.model.layers import Einsum
 from hls4ml.utils.transpose_utils import transpose_config_gen
@@ -22,7 +22,6 @@ struct config{index} {{
 einsum_non_transpose_config_header = """
 struct config{index} {{
 """
-
 
 einsum_config_template = """
     typedef {accum_t.name} accum_t;
@@ -71,7 +70,6 @@ class EinsumConfigTemplate(LayerConfigTemplate):
         default_params = self._default_config_params(node)
 
         strategy = node.attributes['strategy']
-
         assert strategy.lower() == 'latency', 'EinsumDense layer only supports Latency strategy for now'
 
         # EinsumDense config
@@ -110,7 +108,7 @@ class EinsumConfigTemplate(LayerConfigTemplate):
 
         inp0_t = node.get_input_variable(node.inputs[0]).type.precision
         inp1_t = node.get_input_variable(node.inputs[1]).type.precision
-        params['product_type'] = get_backend('oneapi').product_type(inp0_t, inp1_t)
+        params['product_type'] = get_backend('altera').product_type(inp0_t, inp1_t)
 
         total_mults = params['n_free0'] * params['n_free1'] * params['n_contract'] * params['n_inplace']
         params['multiplier_limit'] = ceil(total_mults / params['reuse_factor'])
@@ -200,7 +198,7 @@ class EinsumStreamTaskSequenceTemplate(TaskSequenceTemplate):
                 params['output_pipe'] = 'SW_' + params['output_pipe']
 
         if node.get_attr('data_format') == 'channels_first':
-            raise RuntimeError('channels_first not supported on oneAPI')
+            raise RuntimeError('channels_first not supported on Altera')
         params['data_format'] = 'cl'
 
         max_invoc = node.model.config.get_config_value('HLSConfig').setdefault('MaxInvoc', None)

@@ -6,6 +6,7 @@
     intro/status
     intro/setup
     intro/faq
+    intro/contributing
     intro/release_notes
     intro/reference
 
@@ -35,7 +36,8 @@
 
     backend/vitis
     backend/accelerator
-    backend/oneapi
+    backend/altera
+    backend/vitis_unified
     backend/catapult
     backend/quartus
     backend/sr

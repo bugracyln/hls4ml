@@ -1,11 +1,11 @@
 """
-These are the stream oneAPI templates for embedding layers. The io_parallel ones are in backends/fpga/passes/embedding.py.
+These are the stream Altera templates for embedding layers. The io_parallel ones are in backends/fpga/passes/embedding.py.
 """
 
 import shutil
 
 # from hls4ml.backends.fpga.fpga_backend import Embedding
-from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.altera_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.template import FunctionCallTemplate, LayerConfigTemplate
 from hls4ml.model.layers import Embedding
 
@@ -112,5 +112,6 @@ class EmbeddingStreamFunctionTemplate(StreamFunctionCallTemplate):
 
     def format(self, node):
         params = self._default_function_params(node)
+        #params['e'] = node.get_weights('embeddings').name TODO: CHECK WHAT THIS IS USED FOR
 
         return self.template.format(**params)

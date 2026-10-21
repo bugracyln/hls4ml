@@ -1,7 +1,7 @@
 import shutil
 
 from hls4ml.backends.backend import get_backend
-from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.altera_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.template import FunctionCallTemplate, LayerConfigTemplate
 from hls4ml.model.layers import EinsumDense
 from hls4ml.utils.transpose_utils import transpose_config_gen
@@ -119,7 +119,7 @@ class EinsumDenseConfigTemplate(LayerConfigTemplate):
             dense_params['nzeros'] = '-1; // Not making sense when kernels are switching'
         dense_params['nonzeros'] = node.get_weights('weight').nonzeros
 
-        dense_params['product_type'] = get_backend('oneAPI').product_type(
+        dense_params['product_type'] = get_backend('Altera').product_type(
             node.get_input_variable().type.precision,
             node.get_weights('weight').type.precision,  # type: ignore
         )
@@ -243,7 +243,7 @@ class EinsumStreamTaskSequenceTemplate(TaskSequenceTemplate):
         params = self._default_function_params(node)
         params['input_pipe'] = node.get_input_variable().pipe_name
         if node.get_attr('data_format') == 'channels_first':
-            raise RuntimeError('channels_first not supported on oneAPI')
+            raise RuntimeError('channels_first not supported on Altera')
         params['data_format'] = 'cl'
 
         max_invoc = node.model.config.get_config_value('HLSConfig').setdefault('MaxInvoc', None)

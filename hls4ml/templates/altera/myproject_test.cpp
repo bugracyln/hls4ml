@@ -10,23 +10,15 @@
 #include <thread>
 #include <vector>
 
-#include "firmware/myproject.h"
-#include "firmware/parameters.h"
-
-#ifdef AHLS
-#include <sycl/ext/altera/fpga_extensions.hpp>
-#else
-#include <sycl/ext/intel/fpga_extensions.hpp>
-#endif
-
 // For data collection
 #include <errno.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 
-#if (__INTEL_CLANG_COMPILER < 20250000) && !defined(AHLS)
-#include <sycl/ext/intel/prototype/interfaces.hpp>
-#endif
+#include "firmware/myproject.h"
+#include "firmware/parameters.h"
+
+#include <sycl/ext/altera/fpga_extensions.hpp>
 
 #include "exception_handler.hpp"
 // hls-fpga-machine-learning insert bram
@@ -79,22 +71,12 @@ template <class data_T> void read_input(std::string inp_name, std::string direct
 
 int main(int argc, char **argv) {
 
-#ifdef AHLS
 #if FPGA_SIMULATOR
     auto selector = sycl::ext::altera::fpga_simulator_selector_v;
 #elif FPGA_HARDWARE
     auto selector = sycl::ext::altera::fpga_selector_v;
 #else // #if FPGA_EMULATOR
     auto selector = sycl::ext::altera::fpga_emulator_selector_v;
-#endif
-#else
-#if FPGA_SIMULATOR
-    auto selector = sycl::ext::intel::fpga_simulator_selector_v;
-#elif FPGA_HARDWARE
-    auto selector = sycl::ext::intel::fpga_selector_v;
-#else // #if FPGA_EMULATOR
-    auto selector = sycl::ext::intel::fpga_emulator_selector_v;
-#endif
 #endif
 
     sycl::queue q(selector, fpga_tools::exception_handler, sycl::property::queue::enable_profiling{});
@@ -261,6 +243,11 @@ int main(int argc, char **argv) {
 
             std::copy(pr.cbegin(), pr.cend(), predictions.back().begin());
 
+            //for (auto outval : outputs) {
+            //    fout << outval << " ";
+            //}
+            //fout << std::endl;
+
             if (iteration % CHECKPOINT == 0) {
                 std::cout << "Predictions" << std::endl;
                 // hls-fpga-machine-learning insert predictions
@@ -270,6 +257,11 @@ int main(int argc, char **argv) {
                 std::cout << std::endl;
                 std::cout << "Quantized predictions" << std::endl;
                 // hls-fpga-machine-learning insert quantized
+                
+                //for (auto outval : outputs) {
+                //    std::cout << outval << " ";
+                //}
+                //std::cout << std::endl;
             }
         }
         fin.close();
@@ -285,6 +277,18 @@ int main(int argc, char **argv) {
             q.single_task(Myproject{});
 
             // hls-fpga-machine-learning convert output
+
+            /*
+            for (auto outval : outputs) {
+                std::cout << outval << " ";
+            }
+            std::cout << std::endl;
+
+            for (auto outval : outputs) {
+                fout << outval << " ";
+            }
+            fout << std::endl;
+            */
         }
     }
     q.wait();
