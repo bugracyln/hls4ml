@@ -1,8 +1,8 @@
 import shutil
 
 from hls4ml.backends.backend import get_backend
-from hls4ml.backends.oneapi.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
-from hls4ml.backends.oneapi.passes.core_templates import (
+from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.passes.core_templates import (
     batchnorm_config_template,
     batchnorm_function_template,
     batchnorm_include_list,

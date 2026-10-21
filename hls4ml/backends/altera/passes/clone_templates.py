@@ -3,7 +3,7 @@
 import shutil
 
 from hls4ml.backends.fpga.passes.clone import Clone
-from hls4ml.backends.oneapi.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 
 clone_stream_function_template = '{name}.async();'
 

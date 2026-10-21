@@ -5,7 +5,7 @@ These are the stream oneAPI templates for embedding layers. The io_parallel ones
 import shutil
 
 # from hls4ml.backends.fpga.fpga_backend import Embedding
-from hls4ml.backends.oneapi.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.template import FunctionCallTemplate, LayerConfigTemplate
 from hls4ml.model.layers import Embedding
 

@@ -2,7 +2,7 @@ import shutil
 from math import ceil
 
 from hls4ml.backends.backend import get_backend
-from hls4ml.backends.oneapi.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.template import FunctionCallTemplate, LayerConfigTemplate
 from hls4ml.model.layers import Einsum
 from hls4ml.utils.transpose_utils import transpose_config_gen

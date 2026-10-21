@@ -1,8 +1,8 @@
 import shutil
 
 from hls4ml.backends.fpga.fpga_layers import PointwiseConv1D, PointwiseConv2D
-from hls4ml.backends.oneapi.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
-from hls4ml.backends.oneapi.passes.convolution_templates import (
+from hls4ml.backends.altera.oneapi_template import StreamFunctionCallTemplate, TaskSequenceTemplate
+from hls4ml.backends.altera.passes.convolution_templates import (
     Conv1DConfigTemplate,
     Conv2DConfigTemplate,
     conv1d_config_template,

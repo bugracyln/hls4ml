@@ -1,4 +1,4 @@
-from hls4ml.backends.oneapi.oneapi_types import (
+from hls4ml.backends.altera.oneapi_types import (
     OneAPIACTypeConverter,
     OneAPIArrayVariableConverter,
     OneAPIHLSTypeConverter,
