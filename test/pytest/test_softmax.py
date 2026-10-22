@@ -20,13 +20,8 @@ def generate_data(input_shape):
 
 
 @pytest.mark.parametrize('softmax_impl', ['activation', 'standalone'])
-<<<<<<< HEAD
-@pytest.mark.parametrize('backend', ['Vivado', 'Vitis', 'Quartus', 'Catapult', 'XLS'])
-@pytest.mark.parametrize('strategy', ['stable', 'latency', 'argmax'])
-=======
 @pytest.mark.parametrize('backend', ['Vitis', 'Altera', 'Catapult', 'XLS'])
 @pytest.mark.parametrize('implementation', ['stable', 'latency', 'argmax', 'legacy'])
->>>>>>> softmax_updated
 @pytest.mark.parametrize(
     'input_bits,input_shape,table_bits,io_type,custom_accum',
     [
@@ -44,12 +39,6 @@ def generate_data(input_shape):
     ],
 )
 def test_softmax(
-<<<<<<< HEAD
-    test_case_id, softmax_impl, backend, strategy, generate_data, input_bits, input_shape, table_bits, io_type, custom_accum
-):
-    if backend == 'XLS' and io_type != 'io_parallel':
-        pytest.skip(f'XLS backend only supports IOType: io_parallel, but got: {io_type}')
-=======
     test_case_id,
     softmax_impl,
     backend,
@@ -73,7 +62,6 @@ def test_softmax(
 
     if backend == 'XLS' and implementation == 'legacy':
         pytest.skip('XLS backend does not support the legacy implementation')
->>>>>>> softmax_updated
 
     X = generate_data
     model = tf.keras.models.Sequential()
@@ -86,22 +74,6 @@ def test_softmax(
     table_type = 'auto' if table_bits == 'auto' else f'ufixed<{table_bits}, RND_CONV, SAT>'
 
     cfg = hls4ml.utils.config_from_keras_model(model, granularity='name', backend=backend)
-<<<<<<< HEAD
-    # TODO this line does not work and should be replaced with
-    # cfg['LayerName']['softmax']['implementation'] = strategy
-    # See https://github.com/fastmachinelearning/hls4ml/issues/1443
-    cfg['LayerName']['softmax']['Strategy'] = strategy
-    cfg['LayerName']['softmax']['inv_table_t'] = table_type
-    cfg['LayerName']['softmax']['exp_table_t'] = table_type
-    cfg['LayerName']['softmax']['accum_t'] = table_type
-    cfg['LayerName']['softmax']['inv_inp_t'] = table_type
-    if custom_accum:
-        if backend not in ['Vivado', 'Vitis']:
-            pytest.skip('Custom accumulators are only supported for Vivado and Vitis backends')
-        W, I = map(int, input_bits.split(','))  # noqa: E741
-        cfg['LayerName']['softmax']['Precision']['inv_inp'] = f'ufixed<{W + 2},{I + 2}>'
-
-=======
     cfg['LayerName']['softmax']['Implementation'] = implementation
     cfg['LayerName']['softmax']['Precision']['inv_table'] = table_type
     cfg['LayerName']['softmax']['Precision']['exp_table'] = table_type
@@ -111,7 +83,6 @@ def test_softmax(
             pytest.skip('Custom accumulators are only supported for Vivado and Vitis backends')
         # W, I = map(int, input_bits.split(','))  # noqa: E741
         # cfg['LayerName']['softmax']['Precision']['inv_inp'] = f'ufixed<{W + 2},{I + 2}>'
->>>>>>> softmax_updated
     inp_layer_name = next(iter(cfg['LayerName'].keys()))
     cfg['LayerName'][inp_layer_name]['Precision']['result'] = f'fixed<{input_bits}, RND_CONV, SAT>'
 
@@ -139,11 +110,7 @@ def test_softmax(
 
 
 @pytest.mark.parametrize('softmax_impl', ['activation', 'standalone'])
-<<<<<<< HEAD
-@pytest.mark.parametrize('backend', ['Vivado', 'Vitis', 'Quartus', 'Catapult', 'XLS'])
-=======
 @pytest.mark.parametrize('backend', ['Vitis', 'Altera', 'Catapult', 'XLS'])
->>>>>>> softmax_updated
 @pytest.mark.parametrize('io_type', ['io_parallel', 'io_stream'])
 def test_softmax_skipped(test_case_id, softmax_impl, backend, io_type):
     if backend == 'XLS' and io_type != 'io_parallel':

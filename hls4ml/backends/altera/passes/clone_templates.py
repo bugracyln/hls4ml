@@ -1,6 +1,7 @@
+"""The clone templates in the fpga backend are not enough for Altera, so this adds the missing parts"""
+
 import shutil
 
-"""The clone templates in the fpga backend are not enough for Altera, so this adds the missing parts"""
 from hls4ml.backends.altera.altera_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.fpga.passes.clone import Clone
 

@@ -70,6 +70,7 @@ class AlteraBackend(FPGABackend):
         streaming_flow = register_flow('streaming', streaming_passes, requires=[init_flow], backend=self.name)
 
         altera_types = [
+            'altera:tag_token_stream',
             'altera:transform_types',
             'altera:register_bram_weights',
             'altera:apply_resource_strategy',

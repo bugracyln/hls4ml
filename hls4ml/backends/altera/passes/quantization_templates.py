@@ -1,4 +1,5 @@
 import shutil
+
 from hls4ml.backends.altera.altera_template import StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.altera.passes.core_templates import (
     batchnorm_config_template,

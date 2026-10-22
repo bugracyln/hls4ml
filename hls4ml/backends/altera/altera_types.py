@@ -2,8 +2,6 @@
 This package includes Altera-specific customizations to the variable types
 """
 
-import shutil
-
 import numpy as np
 
 from hls4ml.backends.fpga.fpga_types import (

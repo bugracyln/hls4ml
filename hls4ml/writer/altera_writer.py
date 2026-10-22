@@ -274,8 +274,8 @@ class AlteraWriter(Writer):
                             for idx, inp in enumerate(model_inputs):
                                 name = inp.pipe_name
                                 in_ts = (
-                                    f'task_sequence<nnet::input_switch<{name}, {"FB_" + name}, {"SW_" + name}, ',
-                                    f'switch_config>{invoc_props} inp_sw{idx};',
+                                    f'task_sequence<nnet::input_switch<{name}, {"FB_" + name}, {"SW_" + name}, '
+                                    f'switch_config>{invoc_props} inp_sw{idx};'
                                 )
                                 newline += '    ' + in_ts + '\n'
 
@@ -780,7 +780,8 @@ class AlteraWriter(Writer):
                         for inp in model_inputs:
                             newline += (
                                 indent
-                                + f'q.single_task(nnet::DMA_convert_data_single<{inp.name}_item_t, {inp.pipe_name}>'
+                                + f'q.single_task(nnet::DMA_convert_data_single<{inp.name}_item_t, '
+                                + f'{libstamp}::{inp.pipe_name}>'
                                 + '{'
                                 + f'{inp.name}_vals'
                                 + ', 1'  # {inp.size_cpp()}'
@@ -791,7 +792,7 @@ class AlteraWriter(Writer):
                     newline += (
                         indent
                         + 'constexpr unsigned packing = '
-                        + f'{out_sizes}/std::tuple_size<typename nnet::ExtractPipeType<{out_pipe_names}>'
+                        + f'{out_sizes}/std::tuple_size<typename nnet::ExtractPipeType<{libstamp}::{out_pipe_names}>'
                         + f'::value_type{"::data_type" if autoreg_model else ""}>'
                         + '{'
                         + '};\n'
@@ -814,7 +815,7 @@ class AlteraWriter(Writer):
                         newline += (
                             indent
                             + f'constexpr unsigned output{num}_pipeOutSize = '
-                            + f'std::tuple_size<typename nnet::ExtractPipeType<{out.pipe_name}>'
+                            + f'std::tuple_size<typename nnet::ExtractPipeType<{libstamp}::{out.pipe_name}>'
                             + f'::value_type{"::data_type" if autoreg_model else ""}>'
                             + '{'
                             + '};\n'
@@ -855,7 +856,9 @@ class AlteraWriter(Writer):
                         newline += indent + f'    {inp.name}_vals[j] = 0.0; \n'
                         newline += indent + '}\n'
                         newline += (
-                            indent + f'nnet::convert_data<float, {libstamp}::{inp.pipe_name}, {inp.size_cpp()}>(q, {inp.name}_vals);\n'
+                            indent
+                            + f'nnet::convert_data<float, {libstamp}::{inp.pipe_name}, '
+                            + f'{inp.size_cpp()}>(q, {inp.name}_vals);\n'
                         )
 
                 elif '// hls-fpga-machine-learning insert data' in line:
@@ -866,7 +869,9 @@ class AlteraWriter(Writer):
                         newline += indent + f'    {inp.name}_vals[j] = in[j]; \n'
                         newline += indent + '}\n'
                         newline += (
-                            indent + f'nnet::convert_data<float, {libstamp}::{inp.pipe_name}, {inp.size_cpp()}>(q, {inp.name}_vals);\n'
+                            indent
+                            + f'nnet::convert_data<float, {libstamp}::{inp.pipe_name}, '
+                            + f'{inp.size_cpp()}>(q, {inp.name}_vals);\n'
                         )
 
                 elif '// hls-fpga-machine-learning convert output' in line:
@@ -875,7 +880,8 @@ class AlteraWriter(Writer):
                         newline += indent + f'float {out.name}_vals[{out.size_cpp()}];\n'
                         newline += (
                             indent
-                            + f'nnet::convert_data_back<{libstamp}::{out.pipe_name}, float, {out.size_cpp()}>(q, {out.name}_vals);\n\n'
+                            + f'nnet::convert_data_back<{libstamp}::{out.pipe_name}, float, '
+                            + f'{out.size_cpp()}>(q, {out.name}_vals);\n\n'
                         )
 
                         newline += (
@@ -985,7 +991,10 @@ class AlteraWriter(Writer):
                         dtype = line.split('#', 1)[1].strip()
                         newline = ''
                         for i in model_inputs:
-                            newline += indent + f'nnet::convert_data<{dtype}, {libstamp}::{i.pipe_name}, {i.size_cpp()}>(q, {i.name});\n'
+                            newline += (
+                                indent
+                                + f'nnet::convert_data<{dtype}, {libstamp}::{i.pipe_name}, {i.size_cpp()}>(q, {i.name});\n'
+                            )
                     else:
                         dtype = line.split('#', 1)[1].strip()
                         newline = ''
@@ -1026,7 +1035,9 @@ class AlteraWriter(Writer):
                     if not host_rw_model:
                         for o in model_outputs:
                             newline += (
-                                indent + f'nnet::convert_data_back<{libstamp}::{o.pipe_name}, {dtype}, {o.size_cpp()}>(q, {o.name});\n'
+                                indent
+                                + f'nnet::convert_data_back<{libstamp}::{o.pipe_name}, '
+                                + f'{dtype}, {o.size_cpp()}>(q, {o.name});\n'
                             )
                         newline += '\n'
                         newline += indent + 'q.wait();\n'
@@ -1035,7 +1046,7 @@ class AlteraWriter(Writer):
                             out_names = ','.join(
                                 [f'output{idx if idx >= 1 else ""}_vals' for idx, out in enumerate(model_outputs)]
                             )
-                            out_pipe_names = ','.join([f'{libstamp}::{out.pipe_name}' for out in model_outputs])
+                            out_pipe_names = ','.join([out.pipe_name for out in model_outputs])
                             out_sizes = ','.join([out.size_cpp() for out in model_outputs])
                             newline += (
                                 indent

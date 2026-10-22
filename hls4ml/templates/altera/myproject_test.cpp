@@ -243,10 +243,10 @@ int main(int argc, char **argv) {
 
             std::copy(pr.cbegin(), pr.cend(), predictions.back().begin());
 
-            //for (auto outval : outputs) {
-            //    fout << outval << " ";
-            //}
-            //fout << std::endl;
+            // for (auto outval : outputs) {
+            //     fout << outval << " ";
+            // }
+            // fout << std::endl;
 
             if (iteration % CHECKPOINT == 0) {
                 std::cout << "Predictions" << std::endl;
@@ -257,11 +257,11 @@ int main(int argc, char **argv) {
                 std::cout << std::endl;
                 std::cout << "Quantized predictions" << std::endl;
                 // hls-fpga-machine-learning insert quantized
-                
-                //for (auto outval : outputs) {
-                //    std::cout << outval << " ";
-                //}
-                //std::cout << std::endl;
+
+                // for (auto outval : outputs) {
+                //     std::cout << outval << " ";
+                // }
+                // std::cout << std::endl;
             }
         }
         fin.close();

@@ -16,13 +16,8 @@ def to_apfixed(k, b, i, RND, SAT):
 def to_acfixed(k, b, i, RND, SAT):
     k = 'false' if k == 0 else 'true'
     if b == 1:
-<<<<<<< HEAD
-        # Currently oneAPI ac_fixed requires at least two bits for both signed and unsigned cases
-        # Should be fixed in the future once oneAPI supports 1-bit unsigned ac_fixed
-=======
         # Currently Altera ac_fixed requires at least two bits for both signed and unsigned cases
         # Should be fixed in the future once Altera supports 1-bit unsigned ac_fixed
->>>>>>> softmax_updated
         if k == 1:
             print(
                 f'Warning: Current variable is 1-bit signed (ac_fixed<1,{i},{k}>)'

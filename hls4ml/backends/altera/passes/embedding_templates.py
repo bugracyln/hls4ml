@@ -112,6 +112,6 @@ class EmbeddingStreamFunctionTemplate(StreamFunctionCallTemplate):
 
     def format(self, node):
         params = self._default_function_params(node)
-        #params['e'] = node.get_weights('embeddings').name TODO: CHECK WHAT THIS IS USED FOR
+        # params['e'] = node.get_weights('embeddings').name TODO: CHECK WHAT THIS IS USED FOR
 
         return self.template.format(**params)

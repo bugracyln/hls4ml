@@ -644,7 +644,7 @@ class InferPrecisionTypes(ConfigurableOptimizerPass):
         if 'inv_inp_t' in types_to_infer:
             # if not set, just choose the accumulator type
             node.types['inv_inp_t'].precision = node.types['accum_t'].precision
-            if node.model.config.backend.name == 'oneAPI':
+            if node.model.config.backend.name == 'Altera':
                 # TODO - Can introduce this on onther backends since it benefits from only using required number of bits
                 # for the integer part. + 1 is for guarding
                 node.types['inv_inp_t'].precision.integer = 1 + math.ceil(math.log2(max(node.get_input_variable().shape)))
@@ -652,7 +652,7 @@ class InferPrecisionTypes(ConfigurableOptimizerPass):
 
         if 'inp_norm_t' in types_to_infer:
             in_type = node.get_input_variable().type.precision
-            if node.model.config.backend.name == 'oneAPI':
+            if node.model.config.backend.name == 'Altera':
                 inp_norm_width = in_type.width
                 inp_norm_int = in_type.integer
             else:

@@ -8,7 +8,7 @@
 
 // currently this is fixed
 
-using PipeProps = decltype(sycl::ext::altera::experimental::properties(sycl::ext::altera::experimental::ready_latency<0>));
+using PipeProps = decltype(sycl::ext::oneapi::experimental::properties(sycl::ext::altera::experimental::ready_latency<0>));
 
 // hls-fpga-machine-learning lib stamp
 
@@ -24,8 +24,8 @@ class MyProjectID;
 struct MyProject {
 
     // kernel property method to config invocation interface
-    auto get(sycl::ext::altera::experimental::properties_tag) {
-        return sycl::ext::altera::experimental::properties{sycl::ext::altera::experimental::streaming_interface<>,
+    auto get(sycl::ext::oneapi::experimental::properties_tag) {
+        return sycl::ext::oneapi::experimental::properties{sycl::ext::altera::experimental::streaming_interface<>,
                                                            sycl::ext::altera::experimental::pipelined<>};
     }
 
