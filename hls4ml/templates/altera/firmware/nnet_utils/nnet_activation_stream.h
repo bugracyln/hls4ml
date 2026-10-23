@@ -538,8 +538,9 @@ template <class data_pipe, class res_pipe, typename CONFIG_T> void softmax_stabl
     // constexpr unsigned pipeline = input_arr_size / multiplier_limit;
 
     [[intel::fpga_register]] input_t data_array[input_arr_size];
+
     // In causal version input_arr_size is ALWAYS equal to ctx_len
-    assert(CONFIG_T::ctx_len == input_arr_size);
+    assert(CONFIG_T::ctx_len == 0 || CONFIG_T::ctx_len == input_arr_size);
 
     [[intel::fpga_register]] bool mask[input_arr_size];
     [[intel::fpga_register]] bool next_unmask[input_arr_size];

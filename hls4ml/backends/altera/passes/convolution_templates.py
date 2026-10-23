@@ -65,7 +65,7 @@ conv1d_config_template = """struct config{index} : nnet::conv1d_config {{
     typedef {weight_t.name} weight_t;
     typedef {config_t} mult_config;
 
-    static constexpr unsigned num_banks = DIV_ROUNDUP(n_chan, reuse_factor);
+    static constexpr unsigned num_banks = 1 << nnet::ceil_log2(DIV_ROUNDUP(n_chan, reuse_factor));
     [[intel::fpga_memory, intel::numbanks(num_banks),
     intel::bankwidth(sizeof(weight_t::value_type))]] static constexpr weight_t weights = {weights};
     static constexpr bias_t biases = {biases};
@@ -240,7 +240,7 @@ conv2d_config_template = """struct config{index} : nnet::conv2d_config {{
     typedef {config_t} mult_config;
 
     // This part needs testing
-    static constexpr unsigned num_banks = DIV_ROUNDUP(n_chan, reuse_factor);
+    static constexpr unsigned num_banks = 1 << nnet::ceil_log2(DIV_ROUNDUP(n_chan, reuse_factor));
     [[intel::fpga_memory, intel::numbanks(num_banks),
     intel::bankwidth(sizeof(weight_t::value_type))]] static constexpr weight_t weights = {weights};
     static constexpr bias_t biases = {biases};
@@ -277,6 +277,7 @@ class Conv2DConfigTemplate(LayerConfigTemplate):
         conv_config = self.template.format(**conv_params)
 
         mult_params = self._default_config_params(node)
+        mult_params['argmax'] = 'false'
         mult_params['n_in'] = node.get_attr('n_chan') * node.get_attr('filt_height') * node.get_attr('filt_width')
         mult_params['n_out'] = node.get_attr('n_filt')
         mult_params['product_type'] = get_backend('Altera').product_type(

@@ -653,12 +653,22 @@ class InferPrecisionTypes(ConfigurableOptimizerPass):
         if 'inp_norm_t' in types_to_infer:
             in_type = node.get_input_variable().type.precision
             if node.model.config.backend.name == 'Altera':
-                inp_norm_width = in_type.width
-                inp_norm_int = in_type.integer
+                # This is used when precision is too wide, so addressing is based on table_size instead of actual bitwidth
+                # (It prevents each value getting truncated to 0 if x_max-x is too big in representable range
+                # such that e^-(x_max-x) is always zero)
+                # It does not effect HGQ/bit_exact since those already have defined precision
+                table_size = node.get_attr('exp_table_size', node.get_attr('table_size', 1024))
+                frac_bits = node.types['exp_table_t'].precision.fractional
+                needed_int = math.floor(math.log2(frac_bits * math.log(2))) + 1 if frac_bits > 0 else 0
+                inp_norm_width = math.ceil(math.log2(table_size))
+                inp_norm_int = min(needed_int, in_type.integer, inp_norm_width)
+                node.types['inp_norm_t'].precision = FixedPrecisionType(
+                    inp_norm_width, inp_norm_int, signed=False, saturation_mode=SaturationMode.SAT
+                )
             else:
                 inp_norm_width = in_type.width - in_type.signed
                 inp_norm_int = in_type.integer - in_type.signed
-            node.types['inp_norm_t'].precision = FixedPrecisionType(inp_norm_width, inp_norm_int, signed=False)
+                node.types['inp_norm_t'].precision = FixedPrecisionType(inp_norm_width, inp_norm_int, signed=False)
             inferred_types.append('inp_norm_t')
 
         if 'result_t' in types_to_infer:

@@ -2,6 +2,7 @@
 #define NNET_CLONE_H
 
 #include "nnet_common.h"
+#include "nnet_helpers.h"
 
 namespace nnet {
 
@@ -433,18 +434,21 @@ template <class data_pipe, class res_pipe, int N> void repack_stream() {
 #ifdef AUTOREG
     constexpr auto datasize = std::tuple_size<typename data_T::data_type>{};
     constexpr auto ressize = std::tuple_size<typename res_T::data_type>{};
+    using res_elem_T = typename res_T::data_type::value_type;
 #else
     constexpr auto datasize = std::tuple_size<data_T>{};
     constexpr auto ressize = std::tuple_size<res_T>{};
+    using res_elem_T = typename res_T::value_type;
 #endif
+
     if constexpr (datasize == ressize) {
 #ifdef AUTOREG
         [[intel::initiation_interval(1)]] while (true) {
 #else
         [[intel::initiation_interval(1)]] for (int i = 0; i < N / datasize; i++) {
 #endif
-            [[intel::fpga_memory]] auto in_data = data_pipe::read();
-            [[intel::fpga_memory]] res_T out_data;
+            [[intel::fpga_register]] auto in_data = data_pipe::read();
+            [[intel::fpga_register]] res_T out_data;
 
 #ifdef AUTOREG
             out_data.feedback = in_data.feedback;
@@ -474,7 +478,7 @@ template <class data_pipe, class res_pipe, int N> void repack_stream() {
         for (int i = 0; i < N / datasize; i++) {
 #endif
             [[intel::fpga_memory]] auto in_data = data_pipe::read();
-            [[intel::fpga_memory]] res_T out_data;
+            [[intel::fpga_register]] res_T out_data;
 
 #ifdef AUTOREG
             out_data.feedback = in_data.feedback;
@@ -500,7 +504,7 @@ template <class data_pipe, class res_pipe, int N> void repack_stream() {
             }
         }
     } else { // datasize < ressize
-        [[intel::fpga_memory]] res_T out_data;
+        [[intel::fpga_register]] res_T out_data;
         constexpr unsigned pack_diff = ressize / datasize;
         unsigned pack_cnt = 0;
 
@@ -510,7 +514,7 @@ template <class data_pipe, class res_pipe, int N> void repack_stream() {
         [[intel::initiation_interval(1)]] for (int i = 0; i < N / datasize; i++) {
 #endif
 
-            [[intel::fpga_memory]] auto in_data = data_pipe::read();
+            [[intel::fpga_register]] auto in_data = data_pipe::read();
 
 #ifdef AUTOREG
             out_data.feedback = in_data.feedback;

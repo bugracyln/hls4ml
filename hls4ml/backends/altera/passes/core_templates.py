@@ -22,6 +22,8 @@ dense_config_template = """struct config{index} : nnet::dense_config {{
     static constexpr bool argmax = {argmax};
 
     static constexpr unsigned reuse_factor = {reuse};
+    static constexpr unsigned num_lanes = DIV_ROUNDUP(n_in, reuse_factor);
+    static constexpr unsigned num_banks = 1 << nnet::ceil_log2(num_lanes);
     static constexpr unsigned compressed_block_factor = DIV_ROUNDUP(n_nonzeros, reuse_factor);
     static constexpr unsigned reuse_factor_rounded = reuse_factor + rf_pad;
     static constexpr unsigned block_factor = DIV_ROUNDUP(n_in*n_out, reuse_factor);
@@ -37,6 +39,10 @@ dense_config_template = """struct config{index} : nnet::dense_config {{
 
     template<class x_T, class y_T>
     using product = nnet::product::{product_type}<x_T, y_T>;
+
+    [[intel::fpga_memory, intel::numbanks(num_banks),
+    intel::bankwidth(sizeof(weight_t::value_type))]] static constexpr weight_t weights = {w};
+    static constexpr bias_t biases = {b};
 }};\n"""
 
 dense_function_template = 'nnet::dense_{strategy}<{input_t}, {output_t}, {config}>({input}, {output}, {w}, {b});'
@@ -44,7 +50,7 @@ dense_task_sequence_template = 'task_sequence<nnet::dense_{strategy}_stream<{inp
 dense_task_sequence_template_max_invoc = (
     'task_sequence<nnet::dense_{strategy}_stream<{input_pipe}, {output_pipe}, {config}>,{maxinvoc}>  {name};'
 )
-dense_stream_function_template = '{name}.async({w}, {b});'
+dense_stream_function_template = '{name}.async();'
 dense_include_list = ['nnet_utils/nnet_dense.h', 'nnet_utils/nnet_dense_stream.h']
 
 
@@ -60,6 +66,9 @@ class DenseConfigTemplate(LayerConfigTemplate):
         params['product_type'] = get_backend('Altera').product_type(
             node.get_input_variable().type.precision, node.get_weights('weight').type.precision
         )
+        params['argmax'] = 'false'  # TODO - Change this
+        params['w'] = node.get_weights('weight').name
+        params['b'] = node.get_weights('bias').name
 
         return self.template.format(**params)
 
@@ -91,7 +100,6 @@ class DenseTaskSequenceTemplate(TaskSequenceTemplate):
             params['maxinvoc'] = 'ts_invoc_props' if shutil.which('ahls') else f'{max_invoc},{max_invoc}'
 
         autoreg_model: bool = node.model.config.get_config_value('HLSConfig').setdefault('Autoregressive', None) is not None
-        params['argmax'] = 'false'  # TODO - Change this
 
         if autoreg_model:
             model_inp_names = [layer.pipe_name for layer in node.model.get_input_variables()]
@@ -309,9 +317,9 @@ class ActivationConfigTemplate(LayerConfigTemplate):
 
     def format(self, node):
         params = self._default_config_params(node)
-        params['type'] = node.get_attr('activation').lower()
+        params['type'] = node.get_attr('activation')
 
-        if (params['type'] == 'softmax') or (params['type'] == 'softmax_multidim'):
+        if params['type'].lower() in ('softmax', 'softmax_multidim'):
             # If no table size is specified, assume default size of 1024
             params.setdefault('exp_table_size', params['table_size'])
             params.setdefault('inv_table_size', params['table_size'])
