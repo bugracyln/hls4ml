@@ -87,7 +87,11 @@ class QMultiHeadAttentionHandler(QLayerHandler):
         n_head = layer.num_heads
         score_batch_shape = (None, n_head, *Q_batch_shape[1:-2], *K_batch_shape[1:-2])
 
-        einsum_QK = QEinsum(layer._dot_product_equation, name=f'{layer.name}_QK', enable_iq=False, enable_oq=False)
+        # Keras computes the scores as einsum(equation, key, query). Take the query first instead, which the
+        # streamed (causal) einsum needs, and swap the operand subscripts so the scores keep their layout.
+        eq_in, eq_out = layer._dot_product_equation.split('->')
+        eq_k, eq_q = eq_in.split(',')
+        einsum_QK = QEinsum(f'{eq_q},{eq_k}->{eq_out}', name=f'{layer.name}_QK', enable_iq=False, enable_oq=False)
         einsum_sV = QEinsum(layer._combine_equation, name=f'{layer.name}_aV', enable_iq=False, enable_oq=False)
 
         tensor_Q = KerasTensor(name=f'{unique_name}_Q', shape=Q_batch_shape)
@@ -107,7 +111,7 @@ class QMultiHeadAttentionHandler(QLayerHandler):
         config_to_Q = einsum_dense_handler(to_Q, [tensor_q], [tensor_Q])
         config_to_K = einsum_dense_handler(to_K, [tensor_k], [tensor_K])
         config_to_V = einsum_dense_handler(to_V, [tensor_v], [tensor_V])
-        config_einsum_KQ = einsum_handler(einsum_QK, [tensor_K, tensor_Q], [tensor_pre_score])
+        config_einsum_KQ = einsum_handler(einsum_QK, [tensor_Q, tensor_K], [tensor_pre_score])
         config_softmax = softmax_handler(softmax, [tensor_pre_score], [tensor_score])
         config_einsum_sV = einsum_handler(einsum_sV, [tensor_score, tensor_V], [tensor_pre_O])
         config_to_O = einsum_dense_handler(to_O, [tensor_pre_O], [tensor_O])
@@ -121,8 +125,22 @@ class QMultiHeadAttentionHandler(QLayerHandler):
             *config_einsum_sV,
             *config_to_O,
         )
+
         for conf in configs:
             conf['name'] = f'{layer.name}_{conf["name"]}'
+
+        if self.backend == 'Altera':
+            for conf in configs:
+                if f'{layer.name}_QK' in conf['name']:
+                    conf['contract_dim'] = 'embedding'
+                elif f'{layer.name}_aV' in conf['name']:
+                    conf['contract_dim'] = 'context'
+                conf['context_len'] = np.prod(tensor_q.shape[1:-1])
+                conf['n_head'] = n_head
+
+                if 'output' in conf['name']:
+                    conf['opt_dense'] = True
+
         return configs
 
 

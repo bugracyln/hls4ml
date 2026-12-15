@@ -1,3 +1,5 @@
+from math import prod
+
 from hls4ml.backends.altera.altera_template import ParameterConfigTemplate, StreamFunctionCallTemplate, TaskSequenceTemplate
 from hls4ml.backends.altera.passes.external_parameters import get_parameter_types, has_external_parameters
 from hls4ml.backends.backend import get_backend
@@ -25,6 +27,7 @@ dense_config_template = """struct config{index} : nnet::dense_config {{
 
     static constexpr unsigned rf_pad = {rfpad};
     static constexpr unsigned bf_pad = {bfpad};
+    static constexpr bool argmax = {argmax};
 
     static constexpr unsigned reuse_factor = {reuse};
     static constexpr unsigned compressed_block_factor = DIV_ROUNDUP(n_nonzeros, reuse_factor);
@@ -67,6 +70,7 @@ class DenseConfigTemplate(ParameterConfigTemplate):
         params['product_type'] = get_backend('Altera').product_type(
             node.get_input_variable().type.precision, node.get_weights('weight').type.precision
         )
+        params['argmax'] = 'false'
 
         return self.template.format(**params)
 
@@ -230,6 +234,10 @@ softmax_config_template = """struct {type}_config{index} : nnet::activ_config {{
     static constexpr int parallelization_factor = {parallelization_factor};
     static constexpr unsigned table_size = {table_size};
 
+    // For masked softmax
+    static constexpr unsigned ctx_len = {context_len};
+    static constexpr unsigned n_head = {n_head};
+
     static constexpr unsigned exp_table_size = {exp_table_size};
     static constexpr unsigned inv_table_size = {inv_table_size};
     static constexpr unsigned io_type = nnet::{iotype};
@@ -278,7 +286,7 @@ class ActivationConfigTemplate(LayerConfigTemplate):
         params = self._default_config_params(node)
         params['type'] = node.get_attr('activation')
 
-        if params['type'].lower() == 'softmax':
+        if params['type'].lower() in ('softmax', 'softmax_multidim'):
             # The per-table sizes are set by fix_softmax_table_size
             params.setdefault('exp_scale', 1.0)
             params.setdefault('parallelization_factor', -1)
@@ -286,9 +294,35 @@ class ActivationConfigTemplate(LayerConfigTemplate):
             params.setdefault('n_inner', 1)
             params['n_slice'] = params['n_in'] // params['n_outer'] // params['n_inner']
 
+            # For streamed n_in represents the entire sequence not a single tensor, for example
+            # (10,32,32) is 10 units of 32x32 tensor stream so figure the slice based on pipe size
+            # and read n_in/tensor_size where tensor_size = pipe_size in streamed mode
+            if node.model.config.get_config_value('IOType') == 'io_stream':
+                # Overwrite inner and outer assuming that axis[1] is the number of tensors streamed in multidim
+                ax = node.attributes['axis']
+                ax = ax if ax >= 0 else len(node.get_input_variable().shape) + ax
+                params['n_outer'] = prod(node.get_input_variable().shape[2:ax])
+                params['n_inner'] = prod(node.get_input_variable().shape[ax + 1 :])
+
+                n_slice = node.get_input_variable().type.n_elem // params['n_inner'] // params['n_outer']
+                assert n_slice >= 1, (
+                    f'Tensor fed to {node.name} has shape {node.get_input_variable().shape}, '
+                    f'but pipe has size {node.get_input_variable().type.n_elem} resulting in n_slice < 1'
+                )
+            else:
+                n_slice = params['n_in'] // params['n_inner'] // params['n_outer']
+
+            params['n_slice'] = n_slice
             params['exp_table_name'] = node.name + '_exp_table'
             params['inv_table_name'] = node.name + '_inv_table'
             params['smax_accum_t'] = params['accum_t'].name
+
+            # This is for special MHA case wher we use causal masking for softmax to avoid precision
+            # related inaccuracy arising since minimum value is limited by precision and we cannot
+            # represent -INF, leading to massive drift during initial samples since most of the arrays
+            # arrive as minval<data_T>() which is >> -INF
+            params.setdefault('context_len', 0)
+            params.setdefault('n_head', 1)
 
             if params['implementation'] == 'stable':
                 return (softmax_config_template + softmax_config_table_template_stable).format(**params)

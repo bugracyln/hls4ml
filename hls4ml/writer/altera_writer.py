@@ -262,13 +262,12 @@ class AlteraWriter(Writer):
                             newline += indent + f'auto {inp.name} = {inp.pipe_name}::read();\n'
                     # for streaming we don't need to read it in
 
-                # Insert weights
+                # The banks of external parameters are device_globals, which must be defined in one
+                # translation unit only, all other weights are included from myproject.h
                 elif '// hls-fpga-machine-learning insert weights' in line:
                     newline = line
-                    for layer in model.get_layers():
-                        for w in layer.get_weights():
-                            if w not in model_brams:
-                                newline += f'#include "weights/{w.name}.h"\n'
+                    for w in external:
+                        newline += f'#include "weights/{w.name}.h"\n'
 
                 # Insert task sequences
                 elif '// hls-fpga-machine-learning declare task sequences' in line:
@@ -376,7 +375,7 @@ class AlteraWriter(Writer):
         ):
             model_inputs = model.get_input_variables()
             model_outputs = model.get_output_variables()
-            # model_brams = [var for var in model.get_weight_variables() if var.storage.lower() == 'bram']
+            model_brams = [var for var in model.get_weight_variables() if var.storage.lower() == 'bram']
             external = get_external_parameters(model)
             banks = model.config.get_config_value('ParameterBanks', 1)
 
@@ -397,6 +396,15 @@ class AlteraWriter(Writer):
 
                 elif 'MyProject' in line:
                     newline = line.replace('MyProject', convert_to_pascal_case(project_name))
+
+                # Layer configs in parameters.h refer to these weights, so they are needed before it
+                # The banks of external parameters are included from myproject.cpp only
+                elif '// hls-fpga-machine-learning insert weights' in line:
+                    newline = line
+                    for layer in model.get_layers():
+                        for w in layer.get_weights():
+                            if w not in model_brams and w.storage != 'external':
+                                newline += f'#include "weights/{w.name}.h"\n'
 
                 # Declarations for the inputs. May need modification when io_stream is supported
                 elif '// hls-fpga-machine-learning insert inputs' in line:
